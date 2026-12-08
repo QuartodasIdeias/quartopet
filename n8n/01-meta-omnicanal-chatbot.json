@@ -1,0 +1,90 @@
+{
+  "name": "Amigao Pet - 01 Chatbot Omnicanal (Facebook & Instagram -> Site)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "amigao-pet-meta-webhook",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "meta-webhook-trigger",
+      "name": "Meta Webhook (FB + IG)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst entry = body.entry?.[0];\nconst messaging = entry?.messaging?.[0];\nconst senderId = messaging?.sender?.id || '';\nconst text = messaging?.message?.text || '';\nreturn [{ json: { senderId, text, hasMessage: Boolean(senderId && text) } }];"
+      },
+      "id": "extract-meta-msg",
+      "name": "Extrair Mensagem Meta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.hasMessage }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "check-has-msg",
+      "name": "Tem Texto?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AMIGAO_SITE_URL || 'https://amigao-pet.onrender.com' }}/api/chatbot/message",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"sessionId\": \"meta-{{ $json.senderId }}\",\n  \"message\": {{ JSON.stringify($json.text) }},\n  \"channel\": \"FACEBOOK\"\n}",
+        "options": {}
+      },
+      "id": "call-amigao-bot",
+      "name": "Consultar Motor Amigao Pet (Grok)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/me/messages?access_token={{ $env.FB_PAGE_ACCESS_TOKEN }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"recipient\": { \"id\": \"{{ $('Extrair Mensagem Meta').item.json.senderId }}\" },\n  \"message\": { \"text\": {{ JSON.stringify($json.reply) }} }\n}",
+        "options": {}
+      },
+      "id": "reply-meta-graph",
+      "name": "Responder via Meta Graph API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1160, 220]
+    }
+  ],
+  "connections": {
+    "Meta Webhook (FB + IG)": {
+      "main": [[{ "node": "Extrair Mensagem Meta", "type": "main", "index": 0 }]]
+    },
+    "Extrair Mensagem Meta": {
+      "main": [[{ "node": "Tem Texto?", "type": "main", "index": 0 }]]
+    },
+    "Tem Texto?": {
+      "main": [[{ "node": "Consultar Motor Amigao Pet (Grok)", "type": "main", "index": 0 }]]
+    },
+    "Consultar Motor Amigao Pet (Grok)": {
+      "main": [[{ "node": "Responder via Meta Graph API", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

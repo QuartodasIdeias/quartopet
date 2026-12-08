@@ -1,0 +1,62 @@
+{
+  "name": "Amigao Pet - 02 Funil Remarketing (Leads do Site)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 2 }]
+        }
+      },
+      "id": "schedule-leads",
+      "name": "Sincronizar Leads (2h)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AMIGAO_SITE_URL || 'https://amigao-pet.onrender.com' }}/api/auth/login",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"email\": \"{{ $env.AMIGAO_ADMIN_EMAIL || 'admin@amigaopet.com.br' }}\",\n  \"password\": \"{{ $env.AMIGAO_ADMIN_PASSWORD || 'AmigaoAdmin#2026' }}\"\n}",
+        "options": {}
+      },
+      "id": "login-amigao",
+      "name": "Login Admin Amigao Pet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.AMIGAO_SITE_URL || 'https://amigao-pet.onrender.com' }}/api/admin/leads",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fetch-leads",
+      "name": "Buscar Leads Remarketing",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "Sincronizar Leads (2h)": {
+      "main": [[{ "node": "Login Admin Amigao Pet", "type": "main", "index": 0 }]]
+    },
+    "Login Admin Amigao Pet": {
+      "main": [[{ "node": "Buscar Leads Remarketing", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
