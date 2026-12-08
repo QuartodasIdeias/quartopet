@@ -1,0 +1,25 @@
+{
+  "name": "amigao-pet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Amigão Pet - Modelo de Petshop E-commerce, Agendamento Veterinário/Banho & Tosa, Blog e Chatbot Omnichannel (Site + Facebook)",
+  "scripts": {
+    "install:all": "npm install && npm --prefix client install && npm --prefix server install",
+    "dev": "concurrently \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "build": "npm run db:generate && npm --prefix client run build && npm --prefix server run build",
+    "start": "npm --prefix server run start",
+    "db:generate": "npx prisma generate",
+    "db:push": "npx prisma db push",
+    "db:seed": "npx tsx prisma/seed.ts",
+    "render:build": "npm install && npm --prefix client install && npm --prefix server install && npm run build",
+    "render:start": "npx prisma db push --accept-data-loss && npx tsx prisma/seed.ts && npm run start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prisma": "^6.4.1",
+    "tsx": "^4.19.3"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.4.1"
+  }
+}

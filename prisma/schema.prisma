@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  phone        String
+  cpf          String?
+  passwordHash String
+  role         String        @default("CUSTOMER") // CUSTOMER, ADMIN_MASTER, GERENTE, VETERINARIO, TOSADOR, EDITOR_BLOG, ATENDENTE
+  permissions  String[]      @default([])
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  pets         Pet[]
+  orders       DemoOrder[]
+  appointments Appointment[]
+}
+
+model Pet {
+  id           String        @id @default(cuid())
+  ownerId      String
+  owner        User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name         String
+  species      String        // Cães, Gatos, Aves, Roedores, Peixes, Animais de Criação
+  breed        String        @default("SRD")
+  size         String        @default("M") // P, M, G, Grande/Rural
+  weightKg     Float?
+  ageYears     Int?
+  notes        String?
+  createdAt    DateTime      @default(now())
+  appointments Appointment[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String
+  category    String   // Rações & Nutrição, Banho & Higiene, Medicamentos & Saúde, Brinquedos, Acessórios & Passeio, Linha Criação & Rural
+  animalTags  String[] // ["Cães", "Gatos", "Aves", "Roedores", "Peixes", "Animais de Criação"]
+  price       Float
+  stock       Int      @default(20)
+  imageUrl    String
+  featured    Boolean  @default(false)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model DemoOrder {
+  id            String   @id @default(cuid())
+  protocol      String   @unique
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName  String
+  customerEmail String
+  customerPhone String
+  customerCep   String
+  customerNotes String?
+  totalAmount   Float
+  status        String   @default("SIMULADO_CONFIRMADO")
+  items         Json
+  createdAt     DateTime @default(now())
+}
+
+model Service {
+  id              String        @id @default(cuid())
+  name            String
+  category        String        // VETERINARIO, BANHO_TOSA, OUTROS
+  description     String
+  basePrice       Float
+  durationMinutes Int           @default(45)
+  active          Boolean       @default(true)
+  appointments    Appointment[]
+}
+
+model Professional {
+  id           String        @id @default(cuid())
+  name         String
+  specialty    String
+  crmv         String?
+  active       Boolean       @default(true)
+  appointments Appointment[]
+}
+
+model Appointment {
+  id             String       @id @default(cuid())
+  protocol       String       @unique
+  userId         String?
+  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  petId          String?
+  pet            Pet?         @relation(fields: [petId], references: [id], onDelete: SetNull)
+  petName        String
+  petSpecies     String
+  petSize        String       @default("M")
+  serviceId      String
+  service        Service      @relation(fields: [serviceId], references: [id])
+  professionalId String
+  professional   Professional @relation(fields: [professionalId], references: [id])
+  customerName   String
+  customerPhone  String
+  customerEmail  String
+  scheduledDate  String       // YYYY-MM-DD
+  scheduledTime  String       // HH:MM
+  estimatedPrice Float
+  status         String       @default("AGENDADO") // AGENDADO, CONFIRMADO, CONCLUIDO, CANCELADO
+  notes          String?
+  createdAt      DateTime     @default(now())
+}
+
+model BlogPost {
+  id         String   @id @default(cuid())
+  slug       String   @unique
+  title      String
+  summary    String
+  content    String
+  category   String   // Notícias & Cuidados, Legislação Animal, Animais de Criação
+  imageUrl   String
+  authorName String   @default("Equipe Amigão Pet")
+  published  Boolean  @default(true)
+  createdAt  DateTime @default(now())
+}
+
+model RemarketingLead {
+  id              String   @id @default(cuid())
+  name            String
+  email           String
+  phone           String
+  source          String   // SITE_CHECKOUT, SITE_CHAT, FACEBOOK_CHAT, AGENDAMENTO
+  interestSpecies String?
+  interestTopic   String?
+  consentLgpd     Boolean  @default(true)
+  notes           String?
+  createdAt       DateTime @default(now())
+}
+
+model ChatbotConfig {
+  id                   String   @id @default("default")
+  storeName            String   @default("Amigão Pet")
+  greetingWeb          String
+  greetingFacebook     String
+  editableInstructions String
+  deliveryInfo         String
+  workingHours         String
+  updatedAt            DateTime @updatedAt
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  sessionId String
+  channel   String   // WEB, FACEBOOK
+  role      String   // user, assistant
+  content   String
+  createdAt DateTime @default(now())
+}
