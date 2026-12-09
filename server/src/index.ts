@@ -12,6 +12,7 @@ import appointmentsRoutes from './routes/appointments';
 import blogRoutes from './routes/blog';
 import adminRoutes from './routes/admin';
 import chatbotRoutes from './routes/chatbot';
+import socialRoutes from './routes/social';
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
@@ -38,6 +39,7 @@ app.use('/api/orders', ordersRoutes);
 app.use('/api/appointments', appointmentsRoutes);
 app.use('/api/blog', blogRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/social', socialRoutes);
 app.use('/api/chatbot', chatbotRoutes);
 // Alias amigável para o Webhook da Meta/Facebook
 app.use('/api/webhooks', chatbotRoutes);

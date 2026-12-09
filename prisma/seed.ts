@@ -343,6 +343,20 @@ async function main() {
     },
   });
 
+  await prisma.socialScheduleConfig.upsert({
+    where: { id: 'default' },
+    update: {},
+    create: {
+      id: 'default',
+      enabled: true,
+      postTimes: ['10:00', '15:00', '19:00'],
+      includeProducts: true,
+      includeServices: true,
+      publishFacebook: true,
+      publishInstagram: true,
+    },
+  });
+
   console.log('✅ Seed concluído com sucesso!');
 }
 

@@ -127,6 +127,16 @@ export function AdminPage() {
   const [fbSimReply, setFbSimReply] = useState('');
   const [grokEnabled, setGrokEnabled] = useState(false);
 
+  // Social Schedule Config
+  const [socEnabled, setSocEnabled] = useState(true);
+  const [socTimes, setSocTimes] = useState<string[]>(['10:00', '15:00', '19:00']);
+  const [newTime, setNewTime] = useState('12:00');
+  const [socProducts, setSocProducts] = useState(true);
+  const [socServices, setSocServices] = useState(true);
+  const [socFb, setSocFb] = useState(true);
+  const [socIg, setSocIg] = useState(true);
+  const [socPreview, setSocPreview] = useState<{ title: string; caption: string; imageUrl: string } | null>(null);
+
   const loadAll = () => {
     apiFetch<{ stats: StatsData }>('/api/admin/stats')
       .then((d) => setStats(d.stats))
@@ -140,6 +150,27 @@ export function AdminPage() {
     if (hasPermission('manage_products')) {
       apiFetch<{ products: AdminProduct[] }>('/api/products?all=true')
         .then((d) => setProducts(d.products))
+        .catch(() => {});
+      apiFetch<{
+        config: {
+          enabled: boolean;
+          postTimes: string[];
+          includeProducts: boolean;
+          includeServices: boolean;
+          publishFacebook: boolean;
+          publishInstagram: boolean;
+        };
+      }>('/api/social/config')
+        .then((d) => {
+          if (d.config) {
+            setSocEnabled(d.config.enabled);
+            setSocTimes(d.config.postTimes);
+            setSocProducts(d.config.includeProducts);
+            setSocServices(d.config.includeServices);
+            setSocFb(d.config.publishFacebook);
+            setSocIg(d.config.publishInstagram);
+          }
+        })
         .catch(() => {});
     }
     if (hasPermission('manage_blog')) {
@@ -344,6 +375,7 @@ export function AdminPage() {
     { id: 'overview', label: 'Resumo', show: true },
     { id: 'appointments', label: 'Agendamentos', show: hasPermission('manage_appointments') },
     { id: 'products', label: 'Produtos', show: hasPermission('manage_products') },
+    { id: 'social', label: 'Posts & Horários', show: hasPermission('manage_products') },
     { id: 'blog', label: 'Blog', show: hasPermission('manage_blog') },
     { id: 'leads', label: 'Remarketing', show: hasPermission('view_leads') },
     { id: 'users', label: 'Usuários & Privilégios', show: hasPermission('manage_users') },
@@ -675,6 +707,133 @@ export function AdminPage() {
               <div className="p-3.5 rounded-2xl bg-[#F2F9F5] border border-[#C5E3D2] text-xs whitespace-pre-line">
                 {fbSimReply}
               </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {tab === 'social' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="bg-white rounded-3xl border border-[#E4F2EA] p-5 space-y-4">
+            <h2 className="font-bold text-base">Agendamento de Posts (Produtos &amp; Serviços)</h2>
+            <p className="text-xs text-[#23302A]/70">
+              Defina os horários em que o n8n buscará automaticamente um produto ou serviço da loja para postar com link direto para o site.
+            </p>
+
+            <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
+              <input type="checkbox" checked={socEnabled} onChange={(e) => setSocEnabled(e.target.checked)} className="accent-[#4E9A75]" />
+              <span>Ativar postagens automáticas programadas</span>
+            </label>
+
+            <div className="space-y-2">
+              <span className="block text-xs font-bold">Horários diários (Horário de Brasília):</span>
+              <div className="flex flex-wrap gap-2">
+                {socTimes.map((t) => (
+                  <span key={t} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E4F2EA] text-[#2F664C] text-xs font-bold">
+                    {t}
+                    <button
+                      type="button"
+                      onClick={() => setSocTimes(socTimes.filter((x) => x !== t))}
+                      className="text-red-600 hover:text-red-800 cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="time"
+                  value={newTime}
+                  onChange={(e) => setNewTime(e.target.value)}
+                  className="px-3 py-1.5 rounded-xl border border-[#C5E3D2] text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (newTime && !socTimes.includes(newTime)) setSocTimes([...socTimes, newTime].sort());
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-[#F2F9F5] border border-[#C5E3D2] text-xs font-bold text-[#2F664C] cursor-pointer"
+                >
+                  + Adicionar horário
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={socProducts} onChange={(e) => setSocProducts(e.target.checked)} className="accent-[#4E9A75]" />
+                <span>Incluir Produtos</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={socServices} onChange={(e) => setSocServices(e.target.checked)} className="accent-[#4E9A75]" />
+                <span>Incluir Serviços</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={socFb} onChange={(e) => setSocFb(e.target.checked)} className="accent-[#4E9A75]" />
+                <span>Postar no Facebook</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={socIg} onChange={(e) => setSocIg(e.target.checked)} className="accent-[#4E9A75]" />
+                <span>Postar no Instagram</span>
+              </label>
+            </div>
+
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await apiFetch('/api/social/config', {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                      enabled: socEnabled,
+                      postTimes: socTimes,
+                      includeProducts: socProducts,
+                      includeServices: socServices,
+                      publishFacebook: socFb,
+                      publishInstagram: socIg,
+                    }),
+                  });
+                  showMsg('Horários de postagem salvos!');
+                } catch (err) {
+                  showMsg((err as Error).message);
+                }
+              }}
+              className="w-full py-2.5 rounded-xl bg-[#4E9A75] text-white font-bold text-xs cursor-pointer"
+            >
+              Salvar Horários e Regras
+            </button>
+          </div>
+
+          <div className="bg-white rounded-3xl border border-[#E4F2EA] p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-sm">Prévia do Post Gerado</h2>
+              <button
+                type="button"
+                onClick={async () => {
+                  const data = await apiFetch<{ post: { title: string; caption: string; imageUrl: string } }>(
+                    '/api/social/preview',
+                    { method: 'POST' },
+                  );
+                  setSocPreview(data.post);
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-[#F29F67] text-white font-bold text-xs cursor-pointer"
+              >
+                Gerar Exemplo
+              </button>
+            </div>
+
+            {socPreview ? (
+              <div className="space-y-3">
+                <img src={socPreview.imageUrl} alt={socPreview.title} className="w-full h-44 object-cover rounded-2xl bg-[#F2F9F5]" />
+                <div className="p-3.5 rounded-2xl bg-[#FCFBF7] border border-[#E4F2EA] text-xs whitespace-pre-line">
+                  {socPreview.caption}
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-[#23302A]/60">
+                Clique em &ldquo;Gerar Exemplo&rdquo; para visualizar como a legenda, a imagem e o link direto do site ficam para os posts automáticos.
+              </p>
             )}
           </div>
         </div>

@@ -159,3 +159,17 @@ model ChatMessage {
   content   String
   createdAt DateTime @default(now())
 }
+
+model SocialScheduleConfig {
+  id               String    @id @default("default")
+  enabled          Boolean   @default(true)
+  postTimes        String[]  @default(["10:00", "15:00", "19:00"])
+  includeProducts  Boolean   @default(true)
+  includeServices  Boolean   @default(true)
+  publishFacebook  Boolean   @default(true)
+  publishInstagram Boolean   @default(true)
+  lastSlotKey      String?
+  lastPostedItem   String?
+  lastPostedAt     DateTime?
+  updatedAt        DateTime  @updatedAt
+}

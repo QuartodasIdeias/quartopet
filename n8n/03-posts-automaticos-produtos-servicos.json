@@ -1,0 +1,176 @@
+{
+  "name": "Amigao Pet - 03 Posts Automaticos (Produtos & Servicos -> FB + IG)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "minutes", "minutesInterval": 15 }]
+        }
+      },
+      "id": "schedule-15m",
+      "name": "Verificar Horario (15 min)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://amigao-pet.onrender.com/api/auth/login",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"email\": \"admin@amigaopet.com.br\",\n  \"password\": \"AmigaoAdmin#2026\"\n}",
+        "options": {}
+      },
+      "id": "login-admin-social",
+      "name": "Login Admin Amigao Pet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://amigao-pet.onrender.com/api/social/due",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "check-social-due",
+      "name": "Buscar Post Programado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.shouldPost }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "if-should-post",
+      "name": "Esta no Horario?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [880, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.publishFacebook }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "if-fb",
+      "name": "Postar no Facebook?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [1120, 180]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/1369221746273058/photos",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"url\": {{ JSON.stringify($json.imageUrl) }},\n  \"caption\": {{ JSON.stringify($json.caption) }}\n}",
+        "options": {}
+      },
+      "id": "post-facebook",
+      "name": "Publicar na Pagina Amigao Pet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1360, 140]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $('Buscar Post Programado').item.json.publishInstagram }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "if-ig",
+      "name": "Postar no Instagram?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [1120, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/17841415891310444/media",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"image_url\": {{ JSON.stringify($('Buscar Post Programado').item.json.imageUrl) }},\n  \"caption\": {{ JSON.stringify($('Buscar Post Programado').item.json.caption) }}\n}",
+        "options": {}
+      },
+      "id": "ig-create-container",
+      "name": "Instagram Criar Midia",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1360, 380]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/17841415891310444/media_publish",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"creation_id\": {{ JSON.stringify($json.id) }}\n}",
+        "options": {}
+      },
+      "id": "ig-publish",
+      "name": "Instagram Publicar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1600, 380]
+    }
+  ],
+  "connections": {
+    "Verificar Horario (15 min)": {
+      "main": [[{ "node": "Login Admin Amigao Pet", "type": "main", "index": 0 }]]
+    },
+    "Login Admin Amigao Pet": {
+      "main": [[{ "node": "Buscar Post Programado", "type": "main", "index": 0 }]]
+    },
+    "Buscar Post Programado": {
+      "main": [[{ "node": "Esta no Horario?", "type": "main", "index": 0 }]]
+    },
+    "Esta no Horario?": {
+      "main": [[
+        { "node": "Postar no Facebook?", "type": "main", "index": 0 },
+        { "node": "Postar no Instagram?", "type": "main", "index": 0 }
+      ]]
+    },
+    "Postar no Facebook?": {
+      "main": [[{ "node": "Publicar na Pagina Amigao Pet", "type": "main", "index": 0 }]]
+    },
+    "Postar no Instagram?": {
+      "main": [[{ "node": "Instagram Criar Midia", "type": "main", "index": 0 }]]
+    },
+    "Instagram Criar Midia": {
+      "main": [[{ "node": "Instagram Publicar", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
