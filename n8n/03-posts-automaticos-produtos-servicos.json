@@ -87,6 +87,8 @@
       "parameters": {
         "method": "POST",
         "url": "https://graph.facebook.com/v21.0/1369221746273058/photos",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={\n  \"url\": {{ JSON.stringify($json.imageUrl) }},\n  \"caption\": {{ JSON.stringify($json.caption) }}\n}",
@@ -119,6 +121,8 @@
       "parameters": {
         "method": "POST",
         "url": "https://graph.facebook.com/v21.0/17841415891310444/media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={\n  \"image_url\": {{ JSON.stringify($('Buscar Post Programado').item.json.imageUrl) }},\n  \"caption\": {{ JSON.stringify($('Buscar Post Programado').item.json.caption) }}\n}",
@@ -132,18 +136,31 @@
     },
     {
       "parameters": {
+        "amount": 20,
+        "unit": "seconds"
+      },
+      "id": "ig-wait-meta",
+      "name": "Aguardar Meta",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1580, 380]
+    },
+    {
+      "parameters": {
         "method": "POST",
         "url": "https://graph.facebook.com/v21.0/17841415891310444/media_publish",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"creation_id\": {{ JSON.stringify($json.id) }}\n}",
+        "jsonBody": "={\n  \"creation_id\": {{ JSON.stringify($('Instagram Criar Midia').item.json.id) }}\n}",
         "options": {}
       },
       "id": "ig-publish",
       "name": "Instagram Publicar",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1600, 380]
+      "position": [1800, 380]
     }
   ],
   "connections": {
@@ -169,6 +186,9 @@
       "main": [[{ "node": "Instagram Criar Midia", "type": "main", "index": 0 }]]
     },
     "Instagram Criar Midia": {
+      "main": [[{ "node": "Aguardar Meta", "type": "main", "index": 0 }]]
+    },
+    "Aguardar Meta": {
       "main": [[{ "node": "Instagram Publicar", "type": "main", "index": 0 }]]
     }
   },
